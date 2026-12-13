@@ -1,0 +1,13 @@
+.stApp {
+    background-color: #F8FAFC;
+    color: #1E293B;
+}
+
+div[data-testid="metric-container"] {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid #10B981;
+    padding: 16px;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
