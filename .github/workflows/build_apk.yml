@@ -23,16 +23,11 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Configurar Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: "stable"
-
       - name: Instalar Flet
-        run: pip install --upgrade pip && pip install flet
+        run: pip install --upgrade pip && pip install flet==1.1.4
 
       - name: Compilar APK
-        run: flet build apk --project vitalis --product "Vitalis" --org com.lidiane.vitalis
+        run: printf 'y\ny\ny\n' | flet build apk --yes --project vitalis --product "Vitalis" --org com.lidiane.vitalis
 
       - name: Disponibilizar APK para download
         uses: actions/upload-artifact@v4
