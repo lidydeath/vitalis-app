@@ -1,0 +1,41 @@
+﻿name: Gerar APK Vitalis
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Configurar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+
+      - name: Instalar Flet
+        run: pip install --upgrade pip && pip install flet
+
+      - name: Compilar APK
+        run: flet build apk --project vitalis --product "Vitalis" --org com.lidiane.vitalis
+
+      - name: Disponibilizar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vitalis-Android-APK
+          path: build/apk/*.apk
