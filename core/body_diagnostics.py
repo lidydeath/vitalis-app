@@ -340,3 +340,12 @@ def excluir_todas_avaliacoes() -> dict:
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute("DELETE FROM medidas")
     return obter_ultima_avaliacao()
+
+
+def obter_ultima_medida() -> dict:
+    garantir_tabela_medidas()
+    with _conectar() as con:
+        row = con.execute(
+            "SELECT * FROM medidas_corporais ORDER BY data_registro DESC, id DESC LIMIT 1"
+        ).fetchone()
+    return dict(row) if row else {}

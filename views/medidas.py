@@ -40,6 +40,189 @@ def _fechar_dialogo(page: ft.Page, dlg: ft.AlertDialog):
     page.update()
 
 
+
+import sqlite3 as _sq_hist
+
+def _carregar_historico_medidas():
+    try:
+        con = _sq_hist.connect("vitalis.db")
+        con.row_factory = _sq_hist.Row
+        rows = con.execute("SELECT * FROM medidas_corporais ORDER BY id DESC LIMIT 30").fetchall()
+        con.close()
+        return [dict(r) for r in rows]
+    except Exception:
+        return []
+
+def _excluir_registro_medida(reg_id: int):
+    try:
+        con = _sq_hist.connect("vitalis.db")
+        con.execute("DELETE FROM medidas_corporais WHERE id = ?", (reg_id,))
+        con.commit()
+        con.close()
+    except Exception:
+        pass
+
+def _comparar_registros(atual: dict, anterior: dict) -> list:
+    if not anterior:
+        return []
+    campos = [
+        ("peso_kg", "Peso", "kg", True),
+        ("bf_pct", "% Gordura", "%", True),
+        ("cintura_cm", "Cintura", "cm", True),
+        ("abdomen_cm", "Abdômen", "cm", True),
+        ("quadril_cm", "Quadril", "cm", False),
+        ("ombros_cm", "Ombros", "cm", False),
+        ("torax_cm", "Tórax", "cm", False),
+        ("coxa_cm", "Coxa", "cm", False),
+        ("panturrilha_cm", "Panturrilha", "cm", False),
+        ("braco_cm", "Braço", "cm", False),
+    ]
+    res = []
+    for col, nome, un, menor_melhor in campos:
+        v1 = atual.get(col)
+        v2 = anterior.get(col)
+        if v1 is not None and v2 is not None:
+            try:
+                v1, v2 = float(v1), float(v2)
+                if v1 <= 0 or v2 <= 0:
+                    continue
+                diff = round(v1 - v2, 1)
+                if diff == 0:
+                    continue
+                melhorou = (diff < 0) if menor_melhor else (diff > 0)
+                sinal = "+" if diff > 0 else ""
+                seta = "▼" if diff < 0 else "▲"
+                status = "Melhoria" if melhorou else "Piora"
+                res.append((nome, f"{v2:.1f}{un} → {v1:.1f}{un}", f"{seta} {sinal}{diff:.1f}{un} ({status})", melhorou))
+            except Exception:
+                pass
+    return res
+
+def _abrir_modal_historico(page, on_refresh=None):
+    lista_col = ft.Column(spacing=8, scroll=ft.ScrollMode.AUTO, height=400, width=360)
+
+    def _fechar(e=None):
+        dlg.open = False
+        if hasattr(page, "close"):
+            try:
+                page.close(dlg)
+            except Exception:
+                pass
+        page.update()
+
+    def _montar_lista():
+        lista_col.controls.clear()
+        regs = _carregar_historico_medidas()
+        if not regs:
+            lista_col.controls.append(
+                ft.Text("Nenhuma medida registrada no histórico ainda.", size=12, color="#94A3B8")
+            )
+            return
+
+        for idx, reg in enumerate(regs):
+            ant = regs[idx + 1] if idx + 1 < len(regs) else None
+            diffs = _comparar_registros(reg, ant)
+            data_str = str(reg.get("data_registro") or reg.get("data") or f"Registro #{reg.get('id')}")
+
+            valores = []
+            for col, rot, un in [
+                ("peso_kg", "Peso", "kg"),
+                ("bf_pct", "BF", "%"),
+                ("cintura_cm", "Cintura", "cm"),
+                ("quadril_cm", "Quadril", "cm"),
+                ("ombros_cm", "Ombros", "cm"),
+                ("torax_cm", "Tórax", "cm"),
+                ("coxa_cm", "Coxa", "cm"),
+                ("panturrilha_cm", "Panturrilha", "cm"),
+                ("braco_cm", "Braço", "cm"),
+            ]:
+                val = reg.get(col)
+                if val is not None and float(val) > 0:
+                    valores.append(f"{rot}: {float(val):.1f}{un}")
+
+            badges = []
+            for nome, comp_txt, delta_txt, melhorou in diffs:
+                cor_b = "#4ADE80" if melhorou else "#F87171"
+                badges.append(
+                    ft.Container(
+                        content=ft.Text(f"{nome}: {delta_txt}", size=9.5, weight=ft.FontWeight.BOLD, color=cor_b),
+                        padding=ft.Padding.symmetric(horizontal=6, vertical=2),
+                        border_radius=6,
+                        border=ft.Border.all(0.8, cor_b),
+                    )
+                )
+
+            def _del(ev, rid=reg["id"]):
+                _excluir_registro_medida(rid)
+                _montar_lista()
+                page.update()
+                if on_refresh:
+                    on_refresh()
+
+            bloco = [
+                ft.Row(
+                    [
+                        ft.Text(
+                            data_str + (" (Atual)" if idx == 0 else ""),
+                            size=12,
+                            weight=ft.FontWeight.BOLD,
+                            color="#FF5F1F" if idx == 0 else "#F8FAFC",
+                            expand=True,
+                        ),
+                        ft.IconButton(
+                            icon=ft.Icons.DELETE_OUTLINE_ROUNDED,
+                            icon_color="#F87171",
+                            icon_size=18,
+                            tooltip="Excluir este registro",
+                            on_click=_del,
+                        ),
+                    ],
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                ft.Text(" • ".join(valores) if valores else "Sem medidas", size=11, color="#CBD5E1"),
+            ]
+            if badges:
+                bloco.append(ft.Row(badges, wrap=True, spacing=5, run_spacing=5))
+            elif ant is None:
+                bloco.append(ft.Text("Base inicial (registre a próxima para comparar)", size=10, color="#64748B"))
+
+            lista_col.controls.append(
+                ft.Container(
+                    content=ft.Column(bloco, spacing=4),
+                    bgcolor="#1E2530",
+                    padding=10,
+                    border_radius=10,
+                    border=ft.Border.all(1, "#FF5F1F" if idx == 0 else "#303846"),
+                )
+            )
+
+    _montar_lista()
+    dlg = ft.AlertDialog(
+        modal=True,
+        title=ft.Row(
+            [
+                ft.Icon(ft.Icons.HISTORY_ROUNDED, color="#4ADE80", size=22),
+                ft.Text("Histórico & Comparação", size=15, weight=ft.FontWeight.BOLD, expand=True),
+            ]
+        ),
+        content=lista_col,
+        actions=[
+            ft.TextButton("Fechar", on_click=_fechar),
+        ],
+    )
+
+    if hasattr(page, "open"):
+        try:
+            page.open(dlg)
+            return
+        except Exception:
+            pass
+    if dlg not in page.overlay:
+        page.overlay.append(dlg)
+    dlg.open = True
+    page.update()
+
+
 def build_view(page: ft.Page, on_refresh=None) -> ft.Column:
     escuro = obter_config("tema", "dark") == "dark"
     pal = {
@@ -321,6 +504,16 @@ def build_view(page: ft.Page, on_refresh=None) -> ft.Column:
             on_click=salvar_dados,
             width=500,
         ),
+                ft.OutlinedButton(
+                    "Histórico & Comparação de Medidas",
+                    icon=ft.Icons.HISTORY_ROUNDED,
+                    style=ft.ButtonStyle(
+                        color="#4ADE80",
+                        side=ft.BorderSide(1.2, "#4ADE80"),
+                    ),
+                    on_click=lambda e: _abrir_modal_historico(page, on_refresh=on_refresh if "on_refresh" in locals() else None),
+                    width=500,
+                ),
         ft.OutlinedButton(
             "Excluir Medidas",
             icon=ft.Icons.DELETE_OUTLINE_ROUNDED,

@@ -1,3 +1,4 @@
+import sqlite3
 import flet as ft
 from core.dashboard_manager import (
     adicionar_agua, alternar_creatina, alternar_treino_hoje,
@@ -12,7 +13,45 @@ COR_VERDE = "#4ADE80"
 COR_DESTAQUE = "#E85D3F"
 
 
+
+def _obter_telemetria_ultima_medida() -> dict:
+    dados = {"peso": None, "bf": None, "rcq": None}
+    try:
+        from core.body_diagnostics import garantir_tabela_medidas
+        garantir_tabela_medidas()
+        con = sqlite3.connect("vitalis.db")
+        con.row_factory = sqlite3.Row
+        row = con.execute(
+            "SELECT * FROM medidas_corporais ORDER BY data_registro DESC, id DESC LIMIT 1"
+        ).fetchone()
+        con.close()
+        if row:
+            r = dict(row)
+            peso = r.get("peso_kg")
+            bf = r.get("bf_pct")
+            rcq = r.get("rcq")
+            if (rcq is None or float(rcq or 0) <= 0) and r.get("cintura_cm") and r.get("quadril_cm"):
+                try:
+                    q = float(r["quadril_cm"])
+                    if q > 0:
+                        rcq = round(float(r["cintura_cm"]) / q, 2)
+                except Exception:
+                    pass
+            dados["peso"] = float(peso) if peso is not None and float(peso) > 0 else None
+            dados["bf"] = float(bf) if bf is not None and float(bf) > 0 else None
+            dados["rcq"] = float(rcq) if rcq is not None and float(rcq) > 0 else None
+    except Exception:
+        pass
+    return dados
+
+
 def build_view(page: ft.Page, on_refresh=None) -> ft.Container:
+    _ult_med = _obter_telemetria_ultima_medida()
+    _peso_txt = f"{_ult_med['peso']:.1f} kg" if _ult_med["peso"] is not None else "--"
+    _bf_txt = f"{_ult_med['bf']:.1f}%" if _ult_med["bf"] is not None else "--"
+    _rcq_txt = f"{_ult_med['rcq']:.2f}" if _ult_med["rcq"] is not None else "--"
+    _gordura_rcq_txt = f"{_bf_txt} • {_rcq_txt}"
+
     escuro = obter_config("tema", "dark") == "dark"
     pal = {
         "card": "#1E222A" if escuro else ft.Colors.WHITE,
