@@ -96,7 +96,10 @@ def _comparar_registros(atual: dict, anterior: dict) -> list:
                 res.append((nome, f"{v2:.1f}{un} → {v1:.1f}{un}", f"{seta} {sinal}{diff:.1f}{un} ({status})", melhorou))
             except Exception:
                 pass
-    return res
+    return ft.SafeArea(
+        content=res,
+        expand=True,
+    )
 
 def _abrir_modal_historico(page, on_refresh=None):
     lista_col = ft.Column(spacing=8, scroll=ft.ScrollMode.AUTO, height=400, width=360)
@@ -524,4 +527,7 @@ def build_view(page: ft.Page, on_refresh=None) -> ft.Column:
     ], spacing=8))
 
     renderizar_diagnostico()
-    return ft.Column([form_perfil, form_medidas, area_diagnostico], spacing=10)
+    return ft.SafeArea(
+        content=ft.Column([form_perfil, form_medidas, area_diagnostico], spacing=10),
+        expand=True,
+    )

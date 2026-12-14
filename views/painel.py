@@ -44,10 +44,9 @@ def _obter_telemetria_ultima_medida() -> dict:
         pass
     return dados
 
-
 def build_view(page: ft.Page, on_refresh=None) -> ft.Container:
     _ult_med = _obter_telemetria_ultima_medida()
-    _peso_txt = f"{_ult_med['peso']:.1f} kg" if _ult_med["peso"] is not None else "--"
+    _peso_txt = f"{_ult_med['peso']:.1f} kg" if isinstance(_ult_med, dict) and _ult_med.get("peso") is not None else "--"
     _bf_txt = f"{_ult_med['bf']:.1f}%" if _ult_med["bf"] is not None else "--"
     _rcq_txt = f"{_ult_med['rcq']:.2f}" if _ult_med["rcq"] is not None else "--"
     _gordura_rcq_txt = f"{_bf_txt} • {_rcq_txt}"
@@ -212,4 +211,7 @@ def build_view(page: ft.Page, on_refresh=None) -> ft.Container:
         container_raiz.content = ft.Column([card_ciclo, card_semana, card_hoje, card_corpo, card_habitos], spacing=10)
 
     mostrar_dashboard()
-    return container_raiz
+    return ft.SafeArea(
+        content=container_raiz,
+        expand=True,
+    )
