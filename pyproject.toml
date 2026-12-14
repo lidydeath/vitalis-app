@@ -1,0 +1,12 @@
+[project]
+name = "valkyrie-health"
+version = "1.0.0"
+description = "Valkyrie Health - Performance & Antropometria"
+
+[tool.flet]
+org = "com.valkyrie.health"
+product = "Valkyrie Health"
+company = "Valkyrie Health"
+
+[tool.flet.app]
+path = "."

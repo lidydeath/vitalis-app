@@ -1,45 +1,69 @@
 import flet as ft
+from core.settings_manager import obter_config
 from views import treino_manual, treino_sugestao
-from views.ui_components import COR_PRIMARIA
-
-MODO = {"atual": "manual"}
 
 
-def build_view(page: ft.Page, on_refresh) -> ft.Column:
-    def trocar_modo(novo_modo: str):
-        def _handler(e):
-            MODO["atual"] = novo_modo
-            on_refresh()
-        return _handler
+def build_view(page: ft.Page, on_refresh=None) -> ft.Column:
+    escuro = obter_config("tema", "dark") == "dark"
+    cor_verde = "#16A34A"
+    cor_borda_verde = "#4ADE80"
+    cor_inativo_bg = "#262B35" if escuro else "#E2E8F0"
+    cor_inativo_txt = "#CBD5E1" if escuro else "#1E293B"
+    cor_borda_inativa = "#323846" if escuro else "#CBD5E1"
 
-    eh_manual = MODO["atual"] == "manual"
+    conteudo_aba = ft.Container()
+
+    btn_inteligente = ft.FilledButton(
+        "Treino Inteligente",
+        icon=ft.Icons.AUTO_AWESOME_ROUNDED,
+        expand=True,
+    )
     btn_manual = ft.FilledButton(
         "Treino Manual",
         icon=ft.Icons.EDIT_NOTE_ROUNDED,
-        on_click=trocar_modo("manual"),
-        bgcolor="#4ADE80" if eh_manual else ft.Colors.GREY_200,
-        color=ft.Colors.WHITE if eh_manual else ft.Colors.GREY_800,
-        expand=True,
-    )
-    btn_cientifico = ft.FilledButton(
-        "Treino Automático",
-        icon=ft.Icons.AUTO_AWESOME,
-        on_click=trocar_modo("cientifico"),
-        bgcolor="#4ADE80" if not eh_manual else ft.Colors.GREY_200,
-        color=ft.Colors.WHITE if not eh_manual else ft.Colors.GREY_800,
         expand=True,
     )
 
-    conteudo = (
-        treino_manual.build_view(page, on_refresh)
-        if eh_manual
-        else treino_sugestao.build_sugestao_panel(page, on_refresh)
-    )
+    def _aplicar_estilo(ativo: str):
+        for btn, sel in ((btn_inteligente, ativo == "inteligente"), (btn_manual, ativo == "manual")):
+            bg = cor_verde if sel else cor_inativo_bg
+            fg = ft.Colors.WHITE if sel else cor_inativo_txt
+            bd = cor_borda_verde if sel else cor_borda_inativa
+            btn.bgcolor = bg
+            btn.color = fg
+            btn.style = ft.ButtonStyle(
+                bgcolor=bg,
+                color=fg,
+                side=ft.BorderSide(1.5 if sel else 1, bd),
+            )
 
-    return ft.Column(
-        [
-            ft.Row([btn_manual, btn_cientifico], spacing=8),
-            conteudo,
-        ],
-        spacing=12,
-    )
+    def _carregar_conteudo(ativo: str):
+        if ativo == "inteligente":
+            if hasattr(treino_sugestao, "build_sugestao_panel"):
+                conteudo_aba.content = treino_sugestao.build_sugestao_panel(page, on_refresh)
+            else:
+                conteudo_aba.content = treino_sugestao.build_view(page, on_refresh)
+        else:
+            if hasattr(treino_manual, "build_manual_panel"):
+                conteudo_aba.content = treino_manual.build_manual_panel(page, on_refresh)
+            else:
+                conteudo_aba.content = treino_manual.build_view(page, on_refresh)
+
+    def selecionar_inteligente(e=None):
+        _aplicar_estilo("inteligente")
+        _carregar_conteudo("inteligente")
+        page.update()
+
+    def selecionar_manual(e=None):
+        _aplicar_estilo("manual")
+        _carregar_conteudo("manual")
+        page.update()
+
+    btn_inteligente.on_click = selecionar_inteligente
+    btn_manual.on_click = selecionar_manual
+
+    _aplicar_estilo("inteligente")
+    _carregar_conteudo("inteligente")
+
+    barra_botoes = ft.Row([btn_inteligente, btn_manual], spacing=8)
+    return ft.Column([barra_botoes, conteudo_aba], spacing=12)

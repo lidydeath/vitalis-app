@@ -5,52 +5,54 @@ from views.ui_components import COR_PRIMARIA
 
 
 def build_tabela_semanal(cronograma: list) -> ft.Container:
+    from core.settings_manager import obter_config
     escuro = obter_config("tema", "dark") == "dark"
+    cor_bg = "#1E222A" if escuro else ft.Colors.WHITE
     cor_borda = "#323846" if escuro else ft.Colors.GREY_300
-    cor_dia = ft.Colors.WHITE if escuro else ft.Colors.BLUE_GREY_900
-    cor_treino = ft.Colors.GREY_200 if escuro else ft.Colors.GREY_800
-    cor_foco = "#FF8A65" if escuro else COR_PRIMARIA
+    cor_texto = "#F8FAFC" if escuro else ft.Colors.GREY_900
+    cor_sub = "#E2E8F0" if escuro else ft.Colors.GREY_800
 
-    linhas = [
-        ft.Container(
-            content=ft.Row(
-                [
-                    ft.Text("Dia", weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE, size=12, width=76),
-                    ft.Text("Treino & Foco Semanal", weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE, size=12, expand=True),
-                ],
-                spacing=8,
-            ),
-            bgcolor="#4ADE80",
-            padding=10,
-        )
-    ]
-    for idx, item in enumerate(cronograma):
-        bg = ("#1E222A" if idx % 2 == 0 else "#262B35") if escuro else (ft.Colors.WHITE if idx % 2 == 0 else ft.Colors.GREY_50)
-        linhas.append(
+    cabecalho = ft.Container(
+        content=ft.Row([
+            ft.Text("Dia", width=78, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE, size=12),
+            ft.Text("Treino & Foco Semanal", expand=True, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE, size=12),
+        ]),
+        bgcolor="#E85D3F",
+        padding=10,
+        border_radius=8,
+    )
+    itens = [cabecalho]
+    for idx, item in enumerate(cronograma or []):
+        if isinstance(item, dict):
+            dia, foco, treino = item.get("dia", ""), item.get("foco", ""), item.get("treino", "")
+        else:
+            dia = item[0] if len(item) > 0 else ""
+            foco = item[1] if len(item) > 1 else ""
+            treino = item[2] if len(item) > 2 else ""
+        if idx > 0:
+            itens.append(ft.Divider(height=1, color=cor_borda))
+        itens.append(
             ft.Container(
                 content=ft.Row(
                     [
-                        ft.Text(item["dia"], weight=ft.FontWeight.BOLD, size=12, width=76, color=cor_dia),
+                        ft.Text(str(dia), width=78, weight=ft.FontWeight.BOLD, color=cor_texto, size=12),
                         ft.Column(
                             [
-                                ft.Text(item["foco"], weight=ft.FontWeight.BOLD, size=12, color=cor_foco),
-                                ft.Text(item["treino"], size=11, color=cor_treino),
+                                ft.Text(str(foco), weight=ft.FontWeight.BOLD, color="#4ADE80", size=12),
+                                ft.Text(str(treino), color=cor_sub, size=11),
                             ],
-                            spacing=2,
+                            spacing=3,
                             expand=True,
                         ),
                     ],
                     vertical_alignment=ft.CrossAxisAlignment.START,
-                    spacing=8,
                 ),
-                bgcolor=bg,
                 padding=10,
-                border=ft.Border.all(0.5, cor_borda),
             )
         )
     return ft.Container(
-        content=ft.Column(linhas, spacing=0),
-        bgcolor="#1E222A" if escuro else ft.Colors.WHITE,
+        content=ft.Column(itens, spacing=0),
+        bgcolor=cor_bg,
         border_radius=10,
         border=ft.Border.all(1, cor_borda),
     )
