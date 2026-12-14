@@ -41,7 +41,7 @@ def build_view(page: ft.Page, on_refresh) -> ft.Column:
             secao_titulo("Nova Avaliação Corporal"), c_data,
             ft.Row([c_peso, c_pescoco], spacing=8), ft.Row([c_cintura, c_quadril], spacing=8),
             c_bf, c_obs,
-            ft.FilledButton("Salvar e Analisar", on_click=salvar_clique, bgcolor=COR_PRIMARIA, width=400),
+            ft.FilledButton("Salvar e Analisar", on_click=salvar_clique, bgcolor="#4ADE80", width=400),
         ], spacing=10),
         bgcolor=COR_CARD, padding=14, border_radius=12, border=ft.Border.all(1, ft.Colors.GREY_200),
     )

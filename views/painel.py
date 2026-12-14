@@ -1,53 +1,240 @@
 import flet as ft
-from core.nutrition import calcular_plano_nutricional
-from core.workouts import resumir_sessao_treino
-from database.crud import listar_corridas, listar_medidas, listar_treino, obter_perfil
-from views.ui_components import COR_CARD, COR_PRIMARIA, card_metrica, secao_titulo
+from core.dashboard_manager import (
+    adicionar_agua,
+    alternar_creatina,
+    alternar_treino_hoje,
+    obter_resumo_painel,
+)
+from core.settings_manager import obter_config
+from views.ui_components import mostrar_aviso
+
+COR_VERDE = "#4ADE80"
+COR_DESTAQUE = "#E85D3F"
 
 
-def build_view(page: ft.Page) -> ft.Column:
-    perfil = obter_perfil()
-    medidas = listar_medidas()
-    treino = listar_treino()
-    corridas = listar_corridas()
-    ultima = medidas[-1] if medidas else None
-    peso = float(ultima["peso_kg"]) if ultima else 52.8
-    mm = float(ultima["massa_magra_kg"]) if ultima else None
+def _paleta(escuro: bool) -> dict:
+    if escuro:
+        return {
+            "card": "#1E222A",
+            "subcard": "#262B35",
+            "borda": "#323846",
+            "texto": "#F8FAFC",
+            "subtexto": "#CBD5E1",
+        }
+    return {
+        "card": ft.Colors.WHITE,
+        "subcard": ft.Colors.GREY_100,
+        "borda": ft.Colors.GREY_300,
+        "texto": ft.Colors.GREY_900,
+        "subtexto": ft.Colors.GREY_700,
+    }
 
-    plano = calcular_plano_nutricional(
-        peso, float(perfil.get("altura_cm", 160.0)), int(perfil.get("idade", 34)),
-        perfil.get("sexo", "Feminino"), perfil.get("nivel_atividade", "Moderado (3 a 5 dias/semana)"),
-        perfil.get("objetivo", "Recomposição Corporal"), mm,
-    )
-    resumo_treino = resumir_sessao_treino(treino) if treino else {"tonelagem_total_kg": 0}
 
-    l1 = ft.Row([
-        card_metrica("Peso Atual", f"{peso:.1f} kg" if ultima else "Sem registro", f"Data: {ultima['data']}" if ultima else "Registre em Medidas"),
-        card_metrica("% de Gordura", f"{ultima['bf_percent']:.1f}%" if ultima else "—", f"Massa magra: {ultima['massa_magra_kg']:.1f} kg" if ultima else "Aguardando avaliação"),
-    ], spacing=10)
-    l2 = ft.Row([
-        card_metrica("Meta Diária", f"{plano['meta_calorica']} kcal", f"Proteína: {plano['proteina_g']} g | Água: {plano['agua_litros']} L"),
-        card_metrica("Volume de Treino", f"{resumo_treino['tonelagem_total_kg']:,.0f} kg", f"{len(corridas)} corridas registradas"),
-    ], spacing=10)
+def build_view(page: ft.Page, on_refresh=None) -> ft.Column:
+    escuro = obter_config("tema", "dark") == "dark"
+    pal = _paleta(escuro)
+    dados = obter_resumo_painel()
 
-    blocos = [secao_titulo("Resumo Executivo"), l1, l2]
-    if ultima:
-        prop = min(max(float(ultima["massa_magra_kg"]) / max(float(ultima["peso_kg"]), 1.0), 0.0), 1.0)
-        blocos.append(secao_titulo("Proporção Corporal Atual"))
-        blocos.append(ft.Container(
-            content=ft.Column([
-                ft.Row([
-                    ft.Text(f"Massa Magra: {ultima['massa_magra_kg']:.1f} kg", size=12, weight=ft.FontWeight.BOLD, color=COR_PRIMARIA),
-                    ft.Text(f"Gordura: {ultima['massa_gorda_kg']:.1f} kg", size=12, color=ft.Colors.PINK_600),
-                ], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-                ft.ProgressBar(value=prop, color=COR_PRIMARIA, bgcolor=ft.Colors.PINK_100, height=10),
-                ft.Text(f"FFMI: {ultima['ffmi']:.1f}  |  RCQ: {ultima['rcq']:.2f}  |  RCE: {ultima['rce']:.2f}", size=12, color=ft.Colors.GREY_700),
-            ], spacing=8),
-            bgcolor=COR_CARD, padding=14, border_radius=12, border=ft.Border.all(1, ft.Colors.GREY_200),
-        ))
+    def atualizar():
+        if on_refresh:
+            on_refresh()
+        else:
+            page.update()
+
+    def card(conteudo: ft.Control, borda: str = None) -> ft.Container:
+        return ft.Container(
+            content=conteudo,
+            bgcolor=pal["card"],
+            padding=14,
+            border_radius=12,
+            border=ft.Border.all(1.2 if borda else 1, borda or pal["borda"]),
+        )
+
+    # 1. Card Principal: Progresso do Ciclo Ativo
+    if dados["tem_ciclo"]:
+        status_txt = (
+            "Ciclo expirado! Gere o próximo nível na aba Treinos."
+            if dados["expirado"]
+            else f"{dados['concluidos']} de {dados['total_dias']} dias concluídos • Faltam {dados['restantes']} dias"
+        )
+        sub_ciclo = f"Encerramento previsto: {dados['data_fim']}"
     else:
-        blocos.append(ft.Container(
-            content=ft.Text("Use a barra inferior para registrar medidas, montar sua ficha ou importar dados do Watch.", size=13, color=ft.Colors.TEAL_900),
-            bgcolor=ft.Colors.TEAL_50, padding=14, border_radius=12,
-        ))
-    return ft.Column(blocos, spacing=12)
+        status_txt = "Nenhum ciclo ativo no momento"
+        sub_ciclo = "Vá na aba Treinos > Treino Automático para gerar seu ciclo."
+
+    card_ciclo = card(
+        ft.Column(
+            [
+                ft.Row(
+                    [
+                        ft.Icon(ft.Icons.BOLT_ROUNDED, color=COR_VERDE, size=20),
+                        ft.Text("PROGRESO DO CICLO DE TREINO".replace("PROGRESO", "PROGRESSO"), size=12, weight=ft.FontWeight.BOLD, color=COR_VERDE, expand=True),
+                        ft.Container(
+                            content=ft.Text(dados["fase"].split(" • ")[0], size=11, weight=ft.FontWeight.BOLD, color=pal["texto"]),
+                            bgcolor=pal["subcard"],
+                            padding=6,
+                            border_radius=8,
+                        ),
+                    ],
+                    spacing=6,
+                ),
+                ft.Text(status_txt, size=14, weight=ft.FontWeight.BOLD, color=pal["texto"]),
+                ft.ProgressBar(
+                    value=dados["progresso"],
+                    color=COR_DESTAQUE if dados["expirado"] else COR_VERDE,
+                    bgcolor=pal["subcard"],
+                    height=8,
+                    border_radius=6,
+                ),
+                ft.Text(sub_ciclo, size=11, color=pal["subtexto"]),
+            ],
+            spacing=8,
+        ),
+        borda=COR_DESTAQUE if dados["expirado"] else None,
+    )
+
+    # 2. Consistencia Semanal (7 dias)
+    bolinhas = []
+    for item in dados["semana"]:
+        ativo = item["feito"]
+        bolinhas.append(
+            ft.Column(
+                [
+                    ft.Container(
+                        content=ft.Icon(
+                            ft.Icons.CHECK_ROUNDED if ativo else ft.Icons.CIRCLE_OUTLINED,
+                            size=16,
+                            color="#0F172A" if ativo else pal["subtexto"],
+                        ),
+                        width=34,
+                        height=34,
+                        border_radius=17,
+                        bgcolor=COR_VERDE if ativo else pal["subcard"],
+                        border=ft.Border.all(1.5, COR_VERDE if item["hoje"] else pal["borda"]),
+                        alignment=ft.Alignment(0, 0),
+                    ),
+                    ft.Text(
+                        item["dia"],
+                        size=11,
+                        weight=ft.FontWeight.BOLD if item["hoje"] else FontWeight.NORMAL if False else ft.FontWeight.W_500,
+                        color=COR_VERDE if item["hoje"] else pal["subtexto"],
+                    ),
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=4,
+            )
+        )
+
+    card_semana = card(
+        ft.Column(
+            [
+                ft.Row(
+                    [
+                        ft.Text("CONSISTÊNCIA SEMANAL", size=12, weight=ft.FontWeight.BOLD, color=COR_VERDE, expand=True),
+                        ft.Text(f"{dados['dias_feitos_semana']}/7 dias", size=12, weight=ft.FontWeight.BOLD, color=pal["texto"]),
+                    ]
+                ),
+                ft.Row(bolinhas, alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            ],
+            spacing=10,
+        )
+    )
+
+    # 3. Treino de Hoje + Botao Check-in
+    def concluir_hoje(e):
+        feito = alternar_treino_hoje()
+        mostrar_aviso(page, "Treino de hoje concluído! Mais um dia na conta." if feito else "Check-in do dia desmarcado.")
+        atualizar()
+
+    card_hoje = card(
+        ft.Column(
+            [
+                ft.Text("TREINO DE HOJE", size=12, weight=ft.FontWeight.BOLD, color=COR_VERDE),
+                ft.Text(dados["treino_hoje"], size=14, weight=ft.FontWeight.BOLD, color=pal["texto"]),
+                ft.FilledButton(
+                    "Treino Concluído Hoje ✓" if dados["treinou_hoje"] else "Marcar Treino de Hoje como Concluído",
+                    icon=ft.Icons.CHECK_CIRCLE_ROUNDED if dados["treinou_hoje"] else ft.Icons.PLAY_ARROW_ROUNDED,
+                    bgcolor="#166534" if dados["treinou_hoje"] else COR_DESTAQUE,
+                    color=ft.Colors.WHITE,
+                    on_click=concluir_hoje,
+                    width=500,
+                ),
+            ],
+            spacing=8,
+        )
+    )
+
+    # 4. Composicao Corporal & Meta
+    card_corpo = card(
+        ft.Column(
+            [
+                ft.Text("TELEMETRIA CORPORAL & META", size=12, weight=ft.FontWeight.BOLD, color=COR_VERDE),
+                ft.Row(
+                    [
+                        ft.Container(
+                            content=ft.Column([
+                                ft.Text("Peso Atual", size=11, color=pal["subtexto"]),
+                                ft.Text(dados["peso_atual"], size=15, weight=ft.FontWeight.BOLD, color=pal["texto"]),
+                                ft.Text("Meta: 56 kg", size=11, color=COR_VERDE),
+                            ], spacing=2),
+                            bgcolor=pal["subcard"], padding=10, border_radius=8, expand=True,
+                        ),
+                        ft.Container(
+                            content=ft.Column([
+                                ft.Text("Gordura / RCQ", size=11, color=pal["subtexto"]),
+                                ft.Text(f"{dados['bf_atual']} • {dados['rcq_atual']}", size=15, weight=ft.FontWeight.BOLD, color=pal["texto"]),
+                                ft.Text("Meta BF: 22%", size=11, color=COR_VERDE),
+                            ], spacing=2),
+                            bgcolor=pal["subcard"], padding=10, border_radius=8, expand=True,
+                        ),
+                    ],
+                    spacing=8,
+                ),
+            ],
+            spacing=8,
+        )
+    )
+
+    # 5. Hidratacao & Creatina (1 toque)
+    prog_agua = min(1.0, dados["agua_ml"] / max(1, dados["meta_agua"]))
+
+    def beber_agua(e):
+        novo = adicionar_agua(250)
+        mostrar_aviso(page, f"+250 ml registrados! Total hoje: {novo} ml")
+        atualizar()
+
+    def marcar_creatina(e):
+        ok = alternar_creatina()
+        mostrar_aviso(page, "Creatina diária registrada!" if ok else "Registro de creatina desmarcado.")
+        atualizar()
+
+    card_habitos = card(
+        ft.Column(
+            [
+                ft.Row(
+                    [
+                        ft.Text("HIDRATAÇÃO & SUPLEMENTAÇÃO", size=12, weight=ft.FontWeight.BOLD, color=COR_VERDE, expand=True),
+                        ft.Text(f"{dados['agua_ml']} / {dados['meta_agua']} ml", size=12, weight=ft.FontWeight.BOLD, color=pal["texto"]),
+                    ]
+                ),
+                ft.ProgressBar(value=prog_agua, color="#38BDF8", bgcolor=pal["subcard"], height=7, border_radius=6),
+                ft.Row(
+                    [
+                        ft.OutlinedButton("+250 ml Água", icon=ft.Icons.WATER_DROP_OUTLINED, on_click=beber_agua, expand=True),
+                        ft.FilledButton(
+                            "Creatina ✓" if dados["creatina"] else "Creatina",
+                            icon=ft.Icons.CHECK_ROUNDED if dados["creatina"] else ft.Icons.SCIENCE_OUTLINED,
+                            bgcolor="#166534" if dados["creatina"] else pal["subcard"],
+                            color=ft.Colors.WHITE if dados["creatina"] else pal["texto"],
+                            on_click=marcar_creatina,
+                            expand=True,
+                        ),
+                    ],
+                    spacing=8,
+                ),
+            ],
+            spacing=8,
+        )
+    )
+
+    return ft.Column([card_ciclo, card_semana, card_hoje, card_corpo, card_habitos], spacing=10)

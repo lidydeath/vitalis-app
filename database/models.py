@@ -15,7 +15,7 @@ def get_connection() -> sqlite3.Connection:
 
 
 def init_db() -> None:
-    """Cria as tabelas essenciais do Vitalis caso ainda não existam."""
+    """Cria as tabelas essenciais do Valkyrie APP caso ainda não existam."""
     conn = get_connection()
     cur = conn.cursor()
 

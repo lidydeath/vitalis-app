@@ -1,4 +1,4 @@
-﻿name: Gerar APK Vitalis
+﻿name: Gerar APK Valkyrie APP
 
 on:
   push:
@@ -29,10 +29,10 @@ jobs:
       - name: Compilar APK Compacto
         run: |
           rm -rf .git .github
-          printf 'y\ny\ny\n' | flet build apk --yes --split-per-abi --project vitalis --product "Vitalis" --org com.lidiane.vitalis
+          printf 'y\ny\ny\n' | flet build apk --yes --split-per-abi --project valkyrie_app --product "Valkyrie APP" --org com.lidiane.valkyrie
 
       - name: Disponibilizar APK para download
         uses: actions/upload-artifact@v4
         with:
-          name: Vitalis-Android-APK
+          name: Valkyrie-APP-Android-APK
           path: build/apk/*arm64-v8a*.apk

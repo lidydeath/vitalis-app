@@ -1,4 +1,4 @@
-﻿import flet as ft
+import flet as ft
 from core.nutrition import FATORES_ATIVIDADE, calcular_plano_nutricional
 from database.crud import listar_medidas, obter_perfil, salvar_perfil
 from views.ui_components import COR_CARD, COR_PRIMARIA, card_metrica, mostrar_aviso, secao_titulo
@@ -36,7 +36,7 @@ def build_view(page: ft.Page, on_refresh) -> ft.Column:
     cards_ref = [
         ft.Container(
             content=ft.Column([
-                ft.Row([ft.Text(nome, weight=ft.FontWeight.BOLD, size=13), ft.Text(f"{round(plano['meta_calorica'] * pct)} kcal", color=COR_PRIMARIA, weight=ft.FontWeight.BOLD, size=13)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                ft.Row([ft.Text(nome, weight=ft.FontWeight.BOLD, size=13), ft.Text(f"{round(plano['meta_calorica'] * pct)} kcal", color="#4ADE80", weight=ft.FontWeight.BOLD, size=13)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
                 ft.Text(f"P: {round(plano['proteina_g'] * pct)}g  •  C: {round(plano['carboidrato_g'] * pct)}g  •  G: {round(plano['gordura_g'] * pct)}g", size=12, color=ft.Colors.GREY_700),
             ], spacing=3),
             bgcolor=COR_CARD, padding=10, border_radius=10, border=ft.Border.all(1, ft.Colors.GREY_200),
@@ -49,5 +49,5 @@ def build_view(page: ft.Page, on_refresh) -> ft.Column:
         ft.Row([card_metrica("Proteínas", f"{plano['proteina_g']} g", f"{plano['proteina_g'] * 4} kcal"), card_metrica("Carboidratos", f"{plano['carboidrato_g']} g", f"{plano['carboidrato_g'] * 4} kcal"), card_metrica("Gorduras", f"{plano['gordura_g']} g", f"{plano['gordura_g'] * 9} kcal")], spacing=6),
         secao_titulo("Divisão Sugerida (4 Refeições)"),
         *cards_ref,
-        ft.Container(content=ft.Column([secao_titulo("Ajustar Perfil Metabólico"), ft.Row([dd_sexo, c_idade, c_altura], spacing=8), dd_ativ, dd_obj, ft.FilledButton("Recalcular Dieta", on_click=salvar_clique, bgcolor=COR_PRIMARIA, width=400)], spacing=8), bgcolor=COR_CARD, padding=12, border_radius=12, border=ft.Border.all(1, ft.Colors.GREY_200)),
+        ft.Container(content=ft.Column([secao_titulo("Ajustar Perfil Metabólico"), ft.Row([dd_sexo, c_idade, c_altura], spacing=8), dd_ativ, dd_obj, ft.FilledButton("Recalcular Dieta", on_click=salvar_clique, bgcolor="#4ADE80", width=400)], spacing=8), bgcolor=COR_CARD, padding=12, border_radius=12, border=ft.Border.all(1, ft.Colors.GREY_200)),
     ], spacing=12)

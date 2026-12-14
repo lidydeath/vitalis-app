@@ -1,11 +1,11 @@
-def calcular_tonelagem_exercicio(series: int, repeticoes: int, carga_kg: float) -> float:
-    """Calcula o volume total de carga (tonelagem) de um exercício."""
+def calcular_carga_exercicio(series: int, repeticoes: int, carga_kg: float) -> float:
+    """Calcula o volume total de carga (carga) de um exercício."""
     return round(series * repeticoes * carga_kg, 2)
 
 
 def resumir_sessao_treino(exercicios: list[dict]) -> dict:
-    """Soma séries totais e tonelagem geral e por grupo muscular."""
-    tonelagem_total = 0.0
+    """Soma séries totais e carga geral e por grupo muscular."""
+    carga_total = 0.0
     series_totais = 0
     por_grupo: dict[str, float] = {}
 
@@ -15,13 +15,13 @@ def resumir_sessao_treino(exercicios: list[dict]) -> dict:
         carga = float(item.get("carga_kg", 0.0))
         grupo = item.get("grupo_muscular", "Geral")
 
-        ton = calcular_tonelagem_exercicio(series, reps, carga)
-        tonelagem_total += ton
+        ton = calcular_carga_exercicio(series, reps, carga)
+        carga_total += ton
         series_totais += series
         por_grupo[grupo] = round(por_grupo.get(grupo, 0.0) + ton, 2)
 
     return {
-        "tonelagem_total_kg": round(tonelagem_total, 2),
+        "carga_total_kg": round(carga_total, 2),
         "series_totais": series_totais,
         "por_grupo": por_grupo,
     }

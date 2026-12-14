@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import flet as ft
 from integrations.samsung_health import extrair_resumo_watch, ler_arquivo_samsung
 from views.ui_components import COR_CARD, COR_PRIMARIA, card_metrica, mostrar_aviso, secao_titulo
@@ -12,7 +12,7 @@ def build_view(page: ft.Page) -> ft.Column:
         resumo = extrair_resumo_watch(registros)
         resultado_col.controls.clear()
         resultado_col.controls.append(
-            ft.Text(f"{tipo}: {resumo['registros']} registros lidos.", weight=ft.FontWeight.BOLD, color=COR_PRIMARIA)
+            ft.Text(f"{tipo}: {resumo['registros']} registros lidos.", weight=ft.FontWeight.BOLD, color="#4ADE80")
         )
         for rotulo, valor in resumo["metricas"].items():
             resultado_col.controls.append(card_metrica(rotulo, str(valor)))
@@ -36,7 +36,7 @@ def build_view(page: ft.Page) -> ft.Column:
             content=ft.Column([
                 secao_titulo("Sincronizar Galaxy Watch"),
                 ft.Text("1. No Samsung Health do celular, abra Configurações > Baixar dados pessoais.\n2. Selecione abaixo qualquer arquivo .csv ou .json exportado.", size=12, color=ft.Colors.GREY_700),
-                ft.FilledButton("Selecionar Arquivo (.csv / .json)", icon=ft.Icons.UPLOAD_FILE, on_click=escolher_arquivo, bgcolor=COR_PRIMARIA, width=400),
+                ft.FilledButton("Selecionar Arquivo (.csv / .json)", icon=ft.Icons.UPLOAD_FILE, on_click=escolher_arquivo, bgcolor="#4ADE80", width=400),
             ], spacing=10),
             bgcolor=COR_CARD, padding=14, border_radius=12, border=ft.Border.all(1, ft.Colors.GREY_200),
         ),

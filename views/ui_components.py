@@ -1,18 +1,18 @@
 import flet as ft
 
-COR_PRIMARIA = ft.Colors.TEAL_700
+COR_PRIMARIA = "#4ADE80"
 COR_FUNDO = ft.Colors.GREY_50
-COR_CARD = ft.Colors.WHITE
+COR_CARD = ft.Colors.SURFACE_CONTAINER_LOW
 
 
 def mostrar_aviso(page: ft.Page, texto: str, erro: bool = False) -> None:
-    snack = ft.SnackBar(content=ft.Text(texto, color=ft.Colors.WHITE), bgcolor=ft.Colors.RED_600 if erro else COR_PRIMARIA)
+    snack = ft.SnackBar(content=ft.Text(texto, color=ft.Colors.WHITE), bgcolor=ft.Colors.RED_600 if erro else "#4ADE80")
     page.overlay.append(snack)
     snack.open = True
     page.update()
 
 
-def card_metrica(titulo: str, valor: str, subtitulo: str = "", cor_valor: str = COR_PRIMARIA) -> ft.Container:
+def card_metrica(titulo: str, valor: str, subtitulo: str = "", cor_valor: str = "#4ADE80") -> ft.Container:
     itens = [
         ft.Text(titulo, size=12, color=ft.Colors.GREY_700, weight=ft.FontWeight.W_500),
         ft.Text(valor, size=20, color=cor_valor, weight=ft.FontWeight.BOLD),
@@ -30,4 +30,4 @@ def card_metrica(titulo: str, valor: str, subtitulo: str = "", cor_valor: str = 
 
 
 def secao_titulo(texto: str) -> ft.Text:
-    return ft.Text(texto, size=16, weight=ft.FontWeight.BOLD, color=ft.Colors.BLUE_GREY_900)
+    return ft.Text(texto, size=16, weight=ft.FontWeight.BOLD, color="#4ADE80")
